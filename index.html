@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animal Communicators: AI Rescue Dogs | Magikid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'rescue-orange': '#E8572A',
+                        'rescue-blue': '#3A86FF',
+                        'rescue-yellow': '#FFBE0B',
+                        'rescue-green': '#2ECC71',
+                        'rescue-bg': '#FFF8F0'
+                    },
+                    fontFamily: {
+                        'heading': ['Fredoka', 'sans-serif'],
+                        'body': ['Nunito', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Nunito', sans-serif; }
+        h1, h2, h3 { font-family: 'Fredoka', sans-serif; }
+        
+        .step-section { scroll-margin-top: 80px; }
+        .step-badge { transition: all 0.3s ease; }
+        .step-badge.completed { background: #2ECC71 !important; transform: scale(1.1); }
+        .step-badge.completed::after { content: '✓'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+        
+        .progress-fill { transition: width 0.5s ease; }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .float-anim { animation: float 3s ease-in-out infinite; }
+        
+        @keyframes tail-wag {
+            0%, 100% { transform: rotate(-20deg); }
+            50% { transform: rotate(20deg); }
+        }
+        .tail-wag { animation: tail-wag 0.3s ease-in-out infinite; transform-origin: 85% 50%; }
+        
+        @keyframes ear-wiggle {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-10deg); }
+            75% { transform: rotate(10deg); }
+        }
+        .ear-wiggle { animation: ear-wiggle 0.4s ease-in-out infinite; }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(232, 87, 42, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(232, 87, 42, 0.8), 0 0 40px rgba(232, 87, 42, 0.4); }
+        }
+        .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+        
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti { position: fixed; width: 10px; height: 10px; pointer-events: none; z-index: 1000; }
+        
+        .logo-watermark {
+            position: fixed;
+            opacity: 0.04;
+            pointer-events: none;
+            z-index: -1;
+            font-size: 200px;
+            font-weight: bold;
+            color: #E8572A;
+        }
+        
+        .tap-target { min-height: 48px; }
+        
+        .checklist-item { transition: all 0.3s ease; }
+        .checklist-item.checked { background: #E8F5E9; border-color: #2ECC71; }
+        .checklist-item.checked .check-circle { background: #2ECC71; color: white; }
+        
+        .activity-card { transition: all 0.3s ease; }
+        .activity-card:active { transform: scale(0.95); }
+        .activity-card.completed { background: #E8F5E9; border-color: #2ECC71; }
+        
+        .dog-bounce { transition: transform 0.3s ease; }
+        .dog-bounce:active { transform: scale(1.05); }
+        
+        .badge-glow {
+            animation: badge-glow 2s ease-in-out infinite;
+        }
+        @keyframes badge-glow {
+            0%, 100% { box-shadow: 0 0 10px rgba(255, 190, 11, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(255, 190, 11, 0.8), 0 0 50px rgba(255, 190, 11, 0.4); }
+        }
+        
+        .game-area {
+            touch-action: none;
+            user-select: none;
+        }
+        
+        .grid-cell {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .grid-cell:hover { transform: scale(1.05); }
+        .grid-cell.path {
+            background: rgba(46, 204, 113, 0.4) !important;
+            border-color: #2ECC71 !important;
+        }
+        .grid-cell.start {
+            background: rgba(232, 87, 42, 0.3) !important;
+            border-color: #E8572A !important;
+        }
+        .grid-cell.end {
+            background: rgba(58, 134, 255, 0.3) !important;
+            border-color: #3A86FF !important;
+        }
+        .grid-cell.obstacle {
+            background: rgba(0, 0, 0, 0.1) !important;
+            cursor: not-allowed;
+        }
+        .grid-cell.selected {
+            background: rgba(255, 190, 11, 0.5) !important;
+            border-color: #FFBE0B !important;
+        }
+        
+        /* Advanced mode cells */
+        #pathfinder-grid.grid-cols-6 .grid-cell {
+            font-size: 1.2rem;
+        }
+        
+        /* Timer warning */
+        .timer-warning {
+            animation: timer-pulse 0.5s ease-in-out infinite;
+        }
+        @keyframes timer-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        /* Adjacent cell hint */
+        .adjacent-hint {
+            background: rgba(58, 134, 255, 0.3) !important;
+            border-color: #3A86FF !important;
+            animation: pulse-adjacent 1s ease-in-out infinite;
+            cursor: pointer;
+        }
+        @keyframes pulse-adjacent {
+            0%, 100% { box-shadow: 0 0 5px rgba(58, 134, 255, 0.5); }
+            50% { box-shadow: 0 0 15px rgba(58, 134, 255, 0.8); }
+        }
+        
+        .signal-card {
+            transition: all 0.3s ease;
+            cursor: grab;
+        }
+        .signal-card:active { cursor: grabbing; transform: scale(1.05); }
+        .signal-card.human { border-color: #3A86FF; background: linear-gradient(135deg, #E3F2FD, #BBDEFB); }
+        .signal-card.animal { border-color: #E8572A; background: linear-gradient(135deg, #FBE9E7, #FFCCBC); }
+        .signal-card.placed { opacity: 0.5; pointer-events: none; }
+        
+        .drop-zone {
+            border: 3px dashed #ccc;
+            transition: all 0.3s ease;
+        }
+        .drop-zone.drag-over {
+            border-color: #2ECC71;
+            background: rgba(46, 204, 113, 0.1);
+        }
+        
+        @keyframes bounce-in {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .bounce-in { animation: bounce-in 0.5s ease forwards; }
+        
+        @keyframes flowchart-line {
+            0% { stroke-dashoffset: 100; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .flow-line {
+            stroke-dasharray: 10, 5;
+            animation: flowchart-line 2s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-rescue-bg min-h-screen">
+    <!-- Floating Logo Watermarks -->
+    <div class="logo-watermark top-20 left-[-50px]">M</div>
+    <div class="logo-watermark top-1/2 right-[-100px]">K</div>
+    <div class="logo-watermark bottom-40 left-[20%]">M</div>
+    <div class="logo-watermark bottom-20 right-[10%]">K</div>
+
+    <!-- Progress Bar (Fixed Top) -->
+    <div class="fixed top-0 left-0 right-0 bg-white shadow-lg z-50">
+        <div class="max-w-4xl mx-auto px-4 py-2">
+            <div class="flex items-center justify-between mb-1">
+                <img src="magikidlogo.png" alt="Magikid" class="h-8">
+                <span id="progress-text" class="font-heading text-rescue-blue font-semibold">0/6 Steps</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
+                <div id="progress-bar" class="progress-fill bg-gradient-to-r from-rescue-orange to-rescue-yellow h-full rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Header -->
+    <header class="pt-24 pb-8 text-center px-4">
+        <img src="magikidlogo.png" alt="Magikid" class="h-24 mx-auto mb-4 float-anim">
+        <h1 class="text-4xl md:text-5xl font-heading font-bold text-rescue-blue mb-2">🐕 Animal Communicators</h1>
+        <h2 class="text-2xl md:text-3xl font-heading text-rescue-orange mb-4">AI Rescue Dogs</h2>
+        <p class="text-lg text-gray-600 font-body max-w-xl mx-auto">Learn to communicate with rescue dogs using AI magic! Help save lost animals and become an official Rescue Team Member!</p>
+        <div class="text-6xl mt-4">🦴 🐾 🦺</div>
+    </header>
+
+    <!-- Step Indicators -->
+    <div class="max-w-4xl mx-auto px-4 py-4">
+        <div class="flex justify-between items-center relative">
+            <div class="absolute top-1/2 left-0 right-0 h-1 bg-gray-200 -z-10"></div>
+            <div id="step-indicators" class="flex justify-between w-full relative -z-10">
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 1: The Mystery -->
+    <section id="step1" class="step-section max-w-4xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-3xl shadow-xl p-6 border-4 border-rescue-orange pulse-glow">
+            <div class="flex items-center gap-4 mb-4">
+                <div id="badge1" class="step-badge w-16 h-16 rounded-full bg-rescue-orange flex items-center justify-center text-white text-2xl font-heading font-bold relative overflow-hidden">1</div>
+                <div>
+                    <h2 class="text-2xl font-heading font-bold text-rescue-orange">🚨 The Mystery</h2>
+                    <p class="text-gray-600">Something is wrong in the forest!</p>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-r from-red-50 to-orange-50 rounded-2xl p-6 mb-6">
+                <div class="text-6xl text-center mb-4">🐕🔍💨</div>
+                <p class="text-xl font-body text-center text-gray-800">
+                    <span class="text-2xl text-rescue-orange font-bold">Alert!</span><br>
+                    A hiker is lost in the forest and needs help! 
+                    The rescue team needs <span class="text-rescue-orange font-bold">YOU</span> 
+                    to help guide the rescue dogs using AI signals!
+                </p>
+                <div class="text-center mt-4">
+                    <span class="bg-red-500 text-white px-4 py-2 rounded-full text-lg animate-pulse">🚨 RESCUE MISSION START! 🚨</span>
+                </div>
+            </div>
+
+            <div class="bg-rescue-yellow/20 rounded-2xl p-4 mb-6">
+                <h3 class="font-heading font-bold text-lg text-rescue-blue mb-2">🎮 Get Moving, Rookie!</h3>
+                <p class="text-gray-700 mb-2">Stand up and pretend to be a rescue dog searching!</p>
+                <div class="flex flex-wrap gap-2">
+                    <span class="bg-white px-3 py-2 rounded-full text-lg">🐕 Sniff the air</span>
+                    <span class="bg-white px-3 py-2 rounded-full text-lg">👀 Look around</span>
+                    <span class="bg-white px-3 py-2 rounded-full text-lg">🏃 Run in circles</span>
+                </div>
+            </div>
+
+            <div class="bg-rescue-blue/10 rounded-2xl p-4 mb-6 border-l-4 border-rescue-blue">
+                <h3 class="font-heading font-bold text-lg text-rescue-blue mb-2">💬 Tell a Friend</h3>
+                <p class="text-gray-700">"What would you do if you got lost in the forest?"</p>
+            </div>
+
+            <button onclick="completeStep(1)" class="w-full bg-gradient-to-r from-rescue-green to-green-600 text-white text-xl font-heading font-bold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 tap-target">
+                I Did It! 🎉
+            </button>
+        </div>
+    </section>
+
+    <!-- Step 2: Meet the Subject -->
+    <section id="step2" class="step-section max-w-4xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-3xl shadow-xl p-6 border-4 border-rescue-blue">
+            <div class="flex items-center gap-4 mb-4">
+                <div id="badge2" class="step-badge w-16 h-16 rounded-full bg-rescue-blue flex items-center justify-center text-white text-2xl font-heading font-bold relative overflow-hidden">2</div>
+                <div>
+                    <h2 class="text-2xl font-heading font-bold text-rescue-blue">🦺 Meet Rescue Dog Max</h2>
+                    <p class="text-gray-600">Your AI-powered rescue partner!</p>
+                </div>
+            </div>
+
+            <!-- Animated Rescue Dog Max SVG -->
+            <div class="bg-gradient-to-b from-blue-100 to-blue-50 rounded-2xl p-6 mb-6 text-center">
+                <svg id="max" class="dog-bounce mx-auto cursor-pointer" width="220" height="200" viewBox="0 0 220 200" onclick="animateCharacter()">
+                    <!-- Dog Body with Vest -->
+                    <ellipse cx="110" cy="130" rx="55" ry="40" fill="#D4A574"/>
+                    <!-- Rescue Vest -->
+                    <path d="M 60 115 L 160 115 L 155 160 L 65 160 Z" fill="#E8572A" rx="10"/>
+                    <text x="110" y="145" text-anchor="middle" fill="white" font-size="14" font-weight="bold">RESCUE</text>
+                    <!-- Reflective Strips on Vest -->
+                    <rect x="65" y="150" width="90" height="4" fill="#FFBE0B" opacity="0.8"/>
+                    
+                    <!-- Dog Head -->
+                    <circle cx="110" cy="70" r="45" fill="#D4A574"/>
+                    
+                    <!-- Ears (will wiggle) -->
+                    <ellipse id="left-ear" class="ear-wiggle" cx="72" cy="40" rx="18" ry="30" fill="#B8956E" style="transform-origin: 72px 50px"/>
+                    <ellipse id="right-ear" class="ear-wiggle" cx="148" cy="40" rx="18" ry="30" fill="#B8956E" style="transform-origin: 148px 50px; animation-delay: 0.2s"/>
+                    
+                    <!-- Eyes with AI Lens Effect -->
+                    <circle cx="90" cy="65" r="12" fill="white"/>
+                    <circle cx="130" cy="65" r="12" fill="white"/>
+                    <circle cx="90" cy="65" r="8" fill="#3A86FF"/>
+                    <circle cx="130" cy="65" r="8" fill="#3A86FF"/>
+                    <circle cx="90" cy="65" r="4" fill="#1a1a1a"/>
+                    <circle cx="130" cy="65" r="4" fill="#1a1a1a"/>
+                    <!-- Lens Glint -->
+                    <circle cx="93" cy="62" r="2" fill="white"/>
+                    <circle cx="133" cy="62" r="2" fill="white"/>
+                    
+                    <!-- Nose -->
+                    <ellipse cx="110" cy="85" rx="10" ry="8" fill="#333"/>
+                    
+                    <!-- Mouth -->
+                    <path d="M 100 93 Q 110 102 120 93" stroke="#333" stroke-width="3" fill="none"/>
+                    
+                    <!-- Collar -->
+                    <rect x="80" y="108" width="60" height="10" rx="5" fill="#333"/>
+                    <circle cx="110" cy="118" r="6" fill="#E8572A"/>
+                    
+                    <!-- Legs -->
+                    <rect x="70" y="165" width="16" height="30" rx="5" fill="#D4A574"/>
+                    <rect x="134" y="165" width="16" height="30" rx="5" fill="#D4A574"/>
+                    
+                    <!-- Tail (will wag) -->
+                    <path id="max-tail" d="M 165 125 Q 185 110 180 90" stroke="#D4A574" stroke-width="14" fill="none" stroke-linecap="round" class="tail-wag"/>
+                    
+                    <!-- AI Tech Badge -->
+                    <rect x="85" y="130" width="50" height="25" rx="5" fill="#3A86FF"/>
+                    <text x="110" y="145" text-anchor="middle" fill="white" font-size="8" font-weight="bold">AI v2.0</text>
+                    <circle cx="95" cy="142" r="3" fill="#2ECC71"/>
+                    <circle cx="105" cy="142" r="3" fill="#FFBE0B"/>
+                    <circle cx="115" cy="142" r="3" fill="#E8572A"/>
+                </svg>
+                <p class="text-xl font-heading text-rescue-blue mt-4">Tap Max to hear him bark! 🐕</p>
+            </div>
+
+            <!-- Rescue Dog Video -->
+            <!-- Video section removed - video file not available -->
+                <div class="bg-yellow-50 rounded-xl p-4 flex items-center gap-4">
+                    <span class="text-4xl">🦺</span>
+                    <div>
+                        <h4 class="font-bold text-rescue-orange">Rescue Vests</h4>
+                        <p class="text-gray-600">Orange vests help people see dogs from far away!</p>
+                    </div>
+                </div>
+                <div class="bg-blue-50 rounded-xl p-4 flex items-center gap-4">
+                    <span class="text-4xl">🤖</span>
+                    <div>
+                        <h4 class="font-bold text-rescue-blue">AI Tech</h4>
+                        <p class="text-gray-600">AI dogs can hear frequencies humans cannot!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-purple-50 rounded-2xl p-4 mb-6 mt-6 border-l-4 border-purple-500">
+                <h3 class="font-heading font-bold text-lg text-purple-600 mb-2">💬 Tell a Friend</h3>
+                <p class="text-gray-700">"If you had a rescue superpower, what would it be?"</p>
+            </div>
+
+            <button onclick="completeStep(2)" class="w-full bg-gradient-to-r from-rescue-blue to-blue-600 text-white text-xl font-heading font-bold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 tap-target">
+                I Met Max! 👀
+            </button>
+        </div>
+    </section>
+
+    <!-- Step 3: Gear Up -->
+    <section id="step3" class="step-section max-w-4xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-3xl shadow-xl p-6 border-4 border-rescue-yellow">
+            <div class="flex items-center gap-4 mb-4">
+                <div id="badge3" class="step-badge w-16 h-16 rounded-full bg-rescue-yellow flex items-center justify-center text-white text-2xl font-heading font-bold relative overflow-hidden">3</div>
+                <div>
+                    <h2 class="text-2xl font-heading font-bold text-rescue-yellow">🎒 Gear Up!</h2>
+                    <p class="text-gray-600">Get ready to be on the Rescue Team!</p>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-2xl p-6 mb-6">
+                <h3 class="font-heading font-bold text-xl text-rescue-orange mb-4 text-center">Check Your Gear</h3>
+                <p id="checklist-status" class="text-center text-lg font-bold text-rescue-blue mb-4">0/4 Ready!</p>
+                
+                <div class="space-y-3">
+                    <div id="check-item-1" class="checklist-item bg-white border-4 border-gray-200 rounded-xl p-4 flex items-center gap-4 cursor-pointer tap-target" onclick="toggleCheck(1)">
+                        <div class="check-circle w-10 h-10 rounded-full border-4 border-rescue-blue flex items-center justify-center text-2xl">✓</div>
+                        <div class="flex-1">
+                            <span class="text-xl">👟</span>
+                            <span class="font-bold text-lg ml-2">Running Shoes</span>
+                        </div>
+                        <span class="text-green-500 text-xl">✓</span>
+                    </div>
+                    <div id="check-item-2" class="checklist-item bg-white border-4 border-gray-200 rounded-xl p-4 flex items-center gap-4 cursor-pointer tap-target" onclick="toggleCheck(2)">
+                        <div class="check-circle w-10 h-10 rounded-full border-4 border-rescue-blue flex items-center justify-center text-2xl">✓</div>
+                        <div class="flex-1">
+                            <span class="text-xl">🧠</span>
+                            <span class="font-bold text-lg ml-2">Thinking Brain</span>
+                        </div>
+                        <span class="text-green-500 text-xl">✓</span>
+                    </div>
+                    <div id="check-item-3" class="checklist-item bg-white border-4 border-gray-200 rounded-xl p-4 flex items-center gap-4 cursor-pointer tap-target" onclick="toggleCheck(3)">
+                        <div class="check-circle w-10 h-10 rounded-full border-4 border-rescue-blue flex items-center justify-center text-2xl">✓</div>
+                        <div class="flex-1">
+                            <span class="text-xl">🦺</span>
+                            <span class="font-bold text-lg ml-2">Rescue Hand Signals</span>
+                        </div>
+                        <span class="text-green-500 text-xl">✓</span>
+                    </div>
+                    <div id="check-item-4" class="checklist-item bg-white border-4 border-gray-200 rounded-xl p-4 flex items-center gap-4 cursor-pointer tap-target" onclick="toggleCheck(4)">
+                        <div class="check-circle w-10 h-10 rounded-full border-4 border-rescue-blue flex items-center justify-center text-2xl">✓</div>
+                        <div class="flex-1">
+                            <span class="text-xl">👂</span>
+                            <span class="font-bold text-lg ml-2">Listening Ears</span>
+                        </div>
+                        <span class="text-green-500 text-xl">✓</span>
+                    </div>
+                </div>
+            </div>
+
+            <button id="gear-btn" onclick="completeStep(3)" class="w-full bg-gradient-to-r from-gray-300 to-gray-400 text-white text-xl font-heading font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95 tap-target" disabled>
+                I'm Ready! 🎒
+            </button>
+        </div>
+    </section>
+
+    <!-- Step 4: The Main Activity -->
+    <section id="step4" class="step-section max-w-4xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-3xl shadow-xl p-6 border-4 border-rescue-green">
+            <div class="flex items-center gap-4 mb-4">
+                <div id="badge4" class="step-badge w-16 h-16 rounded-full bg-rescue-green flex items-center justify-center text-white text-2xl font-heading font-bold relative overflow-hidden">4</div>
+                <div>
+                    <h2 class="text-2xl font-heading font-bold text-rescue-green">🎮 Rescue Mission Games!</h2>
+                    <p class="text-gray-600">Play two rescue games!</p>
+                </div>
+            </div>
+
+            <!-- Game 1: Pathfinder - Advanced Challenge -->
+            <div class="bg-gradient-to-r from-green-100 to-emerald-50 rounded-2xl p-6 mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-heading font-bold text-xl text-rescue-green">🗺️ Pathfinder: Find the Path</h3>
+                    <!-- Difficulty Toggle -->
+                    <button id="difficulty-toggle" onclick="toggleDifficulty()" class="bg-rescue-orange text-white text-sm font-bold px-3 py-1 rounded-full active:scale-95">
+                        Easy Mode
+                    </button>
+                </div>
+                
+                <!-- Timer (Advanced Mode Only) -->
+                <div id="timer-container" class="hidden text-center mb-4">
+                    <span class="text-lg font-bold">⏱️ Time: <span id="timer" class="text-rescue-orange">60</span>s</span>
+                </div>
+                
+                <p id="game-description" class="text-gray-600 mb-4">Help Max find the hiker! Tap the path from 🐕 to 🧑. Avoid 🌲 and 🌊!</p>
+                
+                <div id="pathfinder-grid" class="grid gap-2 mb-4">
+                    <!-- Generated by JS -->
+                </div>
+                
+                <div id="pathfinder-status" class="text-center text-lg font-bold text-rescue-blue mb-2">Path: 0 steps</div>
+                <div id="pathfinder-shortest" class="text-center text-sm text-gray-500 mb-2">Find the shortest path!</div>
+                <div id="pathfinder-result" class="text-center text-xl font-bold text-rescue-green hidden">🎉 Hiker Found! 🎉</div>
+                <button onclick="resetPathfinder()" class="mt-4 w-full bg-rescue-green text-white font-bold py-2 rounded-xl active:scale-95">Reset Path 🔄</button>
+            </div>
+
+            <!-- Game 2: Sorter - Signal Cards -->
+            <div class="bg-gradient-to-r from-blue-100 to-indigo-50 rounded-2xl p-6 mb-6">
+                <h3 class="font-heading font-bold text-xl text-rescue-blue mb-2">📋 Signal Sorter</h3>
+                <p class="text-gray-600 mb-4">Sort the signals! Human help → 🧑 Human Side | Animal help → 🐕 Animal Side</p>
+                
+                <!-- Signal Cards (shuffled) -->
+                <div id="signal-cards" class="flex flex-wrap gap-2 justify-center mb-6">
+                </div>
+                
+                <!-- Drop Zones -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div id="human-zone" class="drop-zone bg-blue-50 rounded-xl p-4 min-h-[120px]" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'human')" ondragleave="handleDragLeave(event)">
+                        <div class="text-center font-bold text-rescue-blue mb-2">🧑 Human Help</div>
+                        <div id="human-placed" class="flex flex-wrap gap-2 justify-center min-h-[60px]"></div>
+                    </div>
+                    <div id="animal-zone" class="drop-zone bg-orange-50 rounded-xl p-4 min-h-[120px]" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'animal')" ondragleave="handleDragLeave(event)">
+                        <div class="text-center font-bold text-rescue-orange mb-2">🐕 Animal Help</div>
+                        <div id="animal-placed" class="flex flex-wrap gap-2 justify-center min-h-[60px]"></div>
+                    </div>
+                </div>
+                
+                <div id="sorter-result" class="text-center text-xl font-bold text-rescue-green hidden mt-4">🎉 Perfect Sorting! 🎉</div>
+                <button onclick="resetSorter()" class="mt-4 w-full bg-rescue-blue text-white font-bold py-2 rounded-xl active:scale-95">Reset Cards 🔄</button>
+            </div>
+
+            <div class="bg-orange-50 rounded-2xl p-4 mb-6 border-l-4 border-orange-500">
+                <h3 class="font-heading font-bold text-lg text-orange-600 mb-2">💬 Tell a Friend</h3>
+                <p class="text-gray-700">"Why do rescue teams need BOTH dogs and humans working together?"</p>
+            </div>
+
+            <button onclick="completeStep(4)" class="w-full bg-gradient-to-r from-rescue-green to-green-600 text-white text-xl font-heading font-bold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 tap-target">
+                Games Complete! 🎮
+            </button>
+        </div>
+    </section>
+
+    <!-- Step 5: Activity Games -->
+    <section id="step5" class="step-section max-w-4xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-3xl shadow-xl p-6 border-4 border-purple-500">
+            <div class="flex items-center gap-4 mb-4">
+                <div id="badge5" class="step-badge w-16 h-16 rounded-full bg-purple-500 flex items-center justify-center text-white text-2xl font-heading font-bold relative overflow-hidden">5</div>
+                <div>
+                    <h2 class="text-2xl font-heading font-bold text-purple-500">🏃 Activity Time!</h2>
+                    <p class="text-gray-600">Get moving like a rescue dog!</p>
+                </div>
+            </div>
+
+            <p id="activity-status" class="text-center text-lg font-bold text-purple-600 mb-4">0/3 Activities Done</p>
+
+            <div class="grid gap-4">
+                <div id="activity-1" class="activity-card bg-gradient-to-r from-pink-100 to-pink-50 rounded-xl p-5 cursor-pointer border-4 border-gray-200" onclick="completeActivity(1)">
+                    <div class="flex items-center gap-4">
+                        <span class="text-4xl">🐕</span>
+                        <div class="flex-1">
+                            <h4 class="font-heading font-bold text-lg">Dog Walk Challenge</h4>
+                            <p class="text-gray-600">Walk like a dog for 10 steps!</p>
+                        </div>
+                        <div class="text-3xl opacity-50">✓</div>
+                    </div>
+                </div>
+
+                <div id="activity-2" class="activity-card bg-gradient-to-r from-blue-100 to-blue-50 rounded-xl p-5 cursor-pointer border-4 border-gray-200" onclick="completeActivity(2)">
+                    <div class="flex items-center gap-4">
+                        <span class="text-4xl">👀</span>
+                        <div class="flex-1">
+                            <h4 class="font-heading font-bold text-lg">Search & Sniff</h4>
+                            <p class="text-gray-600">Close your eyes and find 3 things by smell!</p>
+                        </div>
+                        <div class="text-3xl opacity-50">✓</div>
+                    </div>
+                </div>
+
+                <div id="activity-3" class="activity-card bg-gradient-to-r from-yellow-100 to-yellow-50 rounded-xl p-5 cursor-pointer border-4 border-gray-200" onclick="completeActivity(3)">
+                    <div class="flex items-center gap-4">
+                        <span class="text-4xl">📢</span>
+                        <div class="flex-1">
+                            <h4 class="font-heading font-bold text-lg">Signal Practice</h4>
+                            <p class="text-gray-600">Make 3 different animal sounds!</p>
+                        </div>
+                        <div class="text-3xl opacity-50">✓</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Step 6: The Big Idea -->
+    <section id="step6" class="step-section max-w-4xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-3xl shadow-xl p-6 border-4 border-purple-600">
+            <div class="flex items-center gap-4 mb-4">
+                <div id="badge6" class="step-badge w-16 h-16 rounded-full bg-purple-600 flex items-center justify-center text-white text-2xl font-heading font-bold relative overflow-hidden">6</div>
+                <div>
+                    <h2 class="text-2xl font-heading font-bold text-purple-600">🧠 The Big Idea</h2>
+                    <p class="text-gray-600">What did you learn today?</p>
+                </div>
+            </div>
+
+            <!-- SVG Rescue Flowchart -->
+            <div class="bg-gradient-to-r from-purple-100 to-pink-50 rounded-2xl p-4 mb-6">
+                <h3 class="font-heading font-bold text-lg text-purple-600 mb-2 text-center">🔄 How Rescue Works</h3>
+                <svg viewBox="0 0 350 200" class="w-full max-w-md mx-auto">
+                    <!-- Arrow Line -->
+                    <path d="M 50 100 L 300 100" stroke="#E8572A" stroke-width="3" fill="none" class="flow-line"/>
+                    
+                    <!-- Step 1: Distress -->
+                    <circle cx="50" cy="100" r="25" fill="#E8572A"/>
+                    <text x="50" y="105" text-anchor="middle" fill="white" font-size="10">🚨</text>
+                    <text x="50" y="140" text-anchor="middle" fill="#333" font-size="9" font-weight="bold">1. Distress</text>
+                    
+                    <!-- Step 2: Sniff -->
+                    <circle cx="125" cy="100" r="25" fill="#3A86FF"/>
+                    <text x="125" y="105" text-anchor="middle" fill="white" font-size="10">👃</text>
+                    <text x="125" y="140" text-anchor="middle" fill="#333" font-size="9" font-weight="bold">2. Sniff</text>
+                    
+                    <!-- Step 3: Signal -->
+                    <circle cx="200" cy="100" r="25" fill="#FFBE0B"/>
+                    <text x="200" y="105" text-anchor="middle" fill="white" font-size="10">📢</text>
+                    <text x="200" y="140" text-anchor="middle" fill="#333" font-size="9" font-weight="bold">3. Signal</text>
+                    
+                    <!-- Step 4: Rescue -->
+                    <circle cx="275" cy="100" r="25" fill="#2ECC71"/>
+                    <text x="275" y="105" text-anchor="middle" fill="white" font-size="10">🎉</text>
+                    <text x="275" y="140" text-anchor="middle" fill="#333" font-size="9" font-weight="bold">4. Rescue!</text>
+                </svg>
+            </div>
+
+            <div class="space-y-4 mb-6">
+                <div class="bg-gradient-to-r from-orange-100 to-yellow-50 rounded-xl p-5">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="text-3xl">🐕</span>
+                        <h3 class="font-heading font-bold text-xl text-rescue-orange">Dogs Communicate</h3>
+                    </div>
+                    <p class="text-gray-700">Dogs use sounds, body language, and signals to talk to us! Rescue dogs learn special signals to help find people.</p>
+                </div>
+
+                <div class="bg-gradient-to-r from-blue-100 to-cyan-50 rounded-xl p-5">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="text-3xl">🤖</span>
+                        <h3 class="font-heading font-bold text-xl text-rescue-blue">AI Helps Rescue</h3>
+                    </div>
+                    <p class="text-gray-700">AI technology helps dogs hear better and send signals faster! Technology makes rescue teams even stronger.</p>
+                </div>
+
+                <div class="bg-gradient-to-r from-green-100 to-emerald-50 rounded-xl p-5">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="text-3xl">💪</span>
+                        <h3 class="font-heading font-bold text-xl text-rescue-green">Teamwork Wins</h3>
+                    </div>
+                    <p class="text-gray-700">Dogs find people, humans help dogs, and AI connects them! Together, we can save more lives.</p>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-purple-100 to-pink-50 rounded-2xl p-5 mb-6">
+                <h3 class="font-heading font-bold text-xl text-purple-600 mb-2">🔗 Back to the Mystery</h3>
+                <p class="text-gray-700">Now you know how rescue works! Dogs sniff for people, send signals, and together with human rescuers, they bring everyone home safely!</p>
+            </div>
+
+            <button onclick="completeStep(6)" class="w-full bg-gradient-to-r from-purple-600 to-purple-700 text-white text-xl font-heading font-bold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 tap-target">
+                I Understand! 🧠
+            </button>
+        </div>
+    </section>
+
+    <!-- Reward Section -->
+    <section id="reward" class="max-w-4xl mx-auto px-4 py-8 mb-8">
+        <div class="bg-gradient-to-r from-yellow-100 via-orange-100 to-yellow-100 rounded-3xl shadow-2xl p-8 text-center border-4 border-rescue-yellow">
+            <div class="text-6xl mb-4">🎉</div>
+            <h2 class="text-4xl font-heading font-bold text-rescue-orange mb-2">Level Up!</h2>
+            <p class="text-xl text-gray-600 mb-6">You are now an Official Rescue Team Member!</p>
+
+            <!-- Badge -->
+            <div class="bg-white rounded-3xl p-6 shadow-lg badge-glow inline-block mb-6">
+                <img src="magikidlogo.png" alt="Magikid" class="h-16 mx-auto mb-4">
+                <div class="text-8xl mb-4">🦺</div>
+                <div class="bg-gradient-to-r from-rescue-orange to-rescue-yellow text-white px-6 py-2 rounded-full inline-block font-heading font-bold text-xl mb-2">
+                    Rescue Hero
+                </div>
+                <p class="text-lg text-gray-600 mt-2">Official Magikid AI Robotics Lab Rookie!</p>
+            </div>
+
+            <!-- Sound Buttons -->
+            <div class="flex flex-wrap justify-center gap-3 mb-6">
+                <button onclick="playSound('bark')" class="bg-rescue-orange text-white font-bold px-4 py-3 rounded-full shadow-lg active:scale-95">
+                    🐕 Bark!
+                </button>
+                <button onclick="playSound('whistle')" class="bg-rescue-blue text-white font-bold px-4 py-3 rounded-full shadow-lg active:scale-95">
+                    📢 Whistle!
+                </button>
+                <button onclick="playSound('found')" class="bg-rescue-green text-white font-bold px-4 py-3 rounded-full shadow-lg active:scale-95">
+                    🎉 Found!
+                </button>
+                <button onclick="playSound('celebrate')" class="bg-rescue-yellow text-white font-bold px-4 py-3 rounded-full shadow-lg active:scale-95">
+                    🎊 Celebrate!
+                </button>
+            </div>
+
+            <!-- What You Learned -->
+            <div class="bg-white rounded-2xl p-5 text-left mb-6">
+                <h3 class="font-heading font-bold text-xl text-rescue-blue mb-3">📋 What You Learned</h3>
+                <ul class="space-y-2">
+                    <li class="flex items-center gap-2"><span class="text-green-500">✓</span> Dogs use sounds and signals to communicate</li>
+                    <li class="flex items-center gap-2"><span class="text-green-500">✓</span> Rescue teams use paths to find lost people</li>
+                    <li class="flex items-center gap-2"><span class="text-green-500">✓</span> AI technology helps dogs be better rescuers</li>
+                    <li class="flex items-center gap-2"><span class="text-green-500">✓</span> Teamwork between dogs and humans saves lives!</li>
+                </ul>
+            </div>
+
+            <button onclick="finishAdventure()" class="w-full bg-gradient-to-r from-rescue-green to-green-600 text-white text-2xl font-heading font-bold py-5 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 tap-target">
+                🏠 Finish Adventure!
+            </button>
+
+            <img src="magikidlogo.png" alt="Magikid" class="h-12 mx-auto mt-8 opacity-50">
+            <p class="text-gray-500 mt-2">Magikid AI Robotics Lab</p>
+            <p class="text-sm text-gray-400">Empowering Young Minds Through Robotics</p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-rescue-blue text-white py-8 text-center">
+        <img src="magikidlogo.png" alt="Magikid" class="h-12 mx-auto mb-4 opacity-80">
+        <p class="font-heading font-bold text-lg">Magikid AI Robotics Lab</p>
+        <p class="text-sm opacity-80">Empowering Young Minds Through Robotics</p>
+        <p class="text-xs opacity-60 mt-4">© 2026 Magikid. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // State
+        let completedSteps = new Set();
+        let checklistItems = { 1: false, 2: false, 3: false, 4: false };
+        let activitiesCompleted = { 1: false, 2: false, 3: false };
+        
+        // Pathfinder Game State
+        let pathfinderPath = [];
+        let currentDifficulty = 'easy'; // 'easy' or 'advanced'
+        let timerInterval = null;
+        let timeRemaining = 60;
+        
+        // Easy Mode: 5x5 Grid
+        const easyGrid = [
+            ['dog', '', '', 'tree', 'water'],
+            ['tree', '', 'tree', '', 'water'],
+            ['', '', '', '', ''],
+            ['tree', '', 'water', 'water', ''],
+            ['', '', '', '', 'hiker']
+        ];
+        const easyStart = { row: 0, col: 0 };
+        const easyEnd = { row: 4, col: 4 };
+        const easyShortest = 7; // Shortest path length for easy mode
+        
+        // Advanced Mode: 6x6 Grid with more obstacles - redesigned for clarity
+        const advancedGrid = [
+            ['dog', '', '', '', 'tree', 'tree'],
+            ['', 'tree', 'tree', '', '', ''],
+            ['', 'tree', '', '', 'tree', ''],
+            ['', '', '', 'water', 'water', ''],
+            ['tree', 'tree', '', '', '', ''],
+            ['tree', '', '', '', '', 'hiker']
+        ];
+        const advancedStart = { row: 0, col: 0 };
+        const advancedEnd = { row: 5, col: 5 };
+        const advancedShortest = 9; // Shortest path length for advanced mode
+        
+        // Current grid settings
+        function getCurrentGrid() {
+            return currentDifficulty === 'easy' ? easyGrid : advancedGrid;
+        }
+        function getCurrentStart() {
+            return currentDifficulty === 'easy' ? easyStart : advancedStart;
+        }
+        function getCurrentEnd() {
+            return currentDifficulty === 'easy' ? easyEnd : advancedEnd;
+        }
+        function getCurrentShortest() {
+            return currentDifficulty === 'easy' ? easyShortest : advancedShortest;
+        }
+        
+        // Sorter Game State
+        let signalCards = [
+            { id: 1, text: 'S-O-S', type: 'human', emoji: '🆘' },
+            { id: 2, text: 'Meow~', type: 'animal', emoji: '🐱' },
+            { id: 3, text: '911', type: 'human', emoji: '📞' },
+            { id: 4, text: 'Woof!', type: 'animal', emoji: '🐕' },
+            { id: 5, text: 'Help!', type: 'human', emoji: '🆘' },
+            { id: 6, text: 'Chirp!', type: 'animal', emoji: '🐦' }
+        ];
+        let humanPlaced = [];
+        let animalPlaced = [];
+        let draggedCard = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateProgress();
+            generateStepIndicators();
+            initPathfinder();
+            initSorter();
+        });
+
+        // Generate step indicators
+        function generateStepIndicators() {
+            const container = document.getElementById('step-indicators');
+            const colors = ['bg-rescue-orange', 'bg-rescue-blue', 'bg-rescue-yellow', 'bg-rescue-green', 'bg-purple-500', 'bg-purple-600'];
+            for (let i = 1; i <= 6; i++) {
+                container.innerHTML += `
+                    <div class="w-10 h-10 rounded-full ${colors[i - 1]} flex items-center justify-center text-white font-bold shadow-lg border-4 border-white">
+                        ${i}
+                    </div>
+                `;
+            }
+        }
+
+        // Complete a step
+        function completeStep(n) {
+            completedSteps.add(n);
+            const badge = document.getElementById(`badge${n}`);
+            badge.classList.add('completed');
+            updateProgress();
+            playSound('step');
+            
+            if (n < 6) {
+                setTimeout(() => {
+                    document.getElementById(`step${n + 1}`).scrollIntoView({ behavior: 'smooth' });
+                }, 500);
+            } else {
+                setTimeout(() => {
+                    document.getElementById('reward').scrollIntoView({ behavior: 'smooth' });
+                    showConfetti();
+                }, 500);
+            }
+        }
+
+        // Update progress bar
+        function updateProgress() {
+            const count = completedSteps.size;
+            const percent = (count / 6) * 100;
+            document.getElementById('progress-bar').style.width = percent + '%';
+            document.getElementById('progress-text').textContent = `${count}/6 Steps`;
+        }
+
+        // Animate Max the Rescue Dog
+        function animateCharacter() {
+            const tail = document.getElementById('max-tail');
+            const leftEar = document.getElementById('left-ear');
+            const rightEar = document.getElementById('right-ear');
+            
+            tail.classList.add('tail-wag');
+            leftEar.classList.add('ear-wiggle');
+            rightEar.classList.add('ear-wiggle');
+            
+            playSound('bark');
+            
+            setTimeout(() => {
+                tail.classList.remove('tail-wag');
+                leftEar.classList.remove('ear-wiggle');
+                rightEar.classList.remove('ear-wiggle');
+            }, 1000);
+        }
+
+        // Toggle checklist item
+        function toggleCheck(n) {
+            checklistItems[n] = !checklistItems[n];
+            const item = document.getElementById(`check-item-${n}`);
+            const circle = item.querySelector('.check-circle');
+            
+            if (checklistItems[n]) {
+                item.classList.add('checked');
+            } else {
+                item.classList.remove('checked');
+            }
+            
+            const checked = Object.values(checklistItems).filter(v => v).length;
+            document.getElementById('checklist-status').textContent = `${checked}/4 Ready!`;
+            
+            const btn = document.getElementById('gear-btn');
+            if (checked === 4) {
+                btn.disabled = false;
+                btn.classList.remove('from-gray-300', 'to-gray-400');
+                btn.classList.add('from-rescue-yellow', 'to-yellow-500');
+                playSound('step');
+            }
+        }
+
+        // ============ PATHFINDER GAME ============
+        function toggleDifficulty() {
+            if (currentDifficulty === 'easy') {
+                currentDifficulty = 'advanced';
+                document.getElementById('difficulty-toggle').textContent = 'Advanced Mode ✨';
+                document.getElementById('difficulty-toggle').classList.remove('bg-rescue-orange');
+                document.getElementById('difficulty-toggle').classList.add('bg-purple-500');
+                document.getElementById('timer-container').classList.remove('hidden');
+                document.getElementById('game-description').textContent = 'Click the dog first, then tap adjacent cells to build your path to the hiker!';
+                document.getElementById('pathfinder-shortest').textContent = `Target: ${advancedShortest} steps - go fast!`;
+            } else {
+                currentDifficulty = 'easy';
+                document.getElementById('difficulty-toggle').textContent = 'Easy Mode';
+                document.getElementById('difficulty-toggle').classList.add('bg-rescue-orange');
+                document.getElementById('difficulty-toggle').classList.remove('bg-purple-500');
+                document.getElementById('timer-container').classList.add('hidden');
+                document.getElementById('game-description').textContent = 'Help Max find the hiker! Tap the path from 🐕 to 🧑. Avoid 🌲 and 🌊!';
+                document.getElementById('pathfinder-shortest').textContent = 'Find the shortest path!';
+                stopTimer();
+            }
+            resetPathfinder();
+        }
+        
+        function startTimer() {
+            timeRemaining = 60;
+            document.getElementById('timer').textContent = timeRemaining;
+            stopTimer();
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                document.getElementById('timer').textContent = timeRemaining;
+                
+                // Warning at 10 seconds
+                if (timeRemaining === 10) {
+                    document.getElementById('timer').classList.add('animate-pulse');
+                    playSound('error');
+                }
+                
+                if (timeRemaining <= 0) {
+                    stopTimer();
+                    playSound('error');
+                    document.getElementById('pathfinder-result').textContent = '⏱️ Time\'s Up! Try Again!';
+                    document.getElementById('pathfinder-result').classList.remove('hidden');
+                    document.getElementById('pathfinder-result').classList.add('text-rescue-orange');
+                }
+            }, 1000);
+        }
+        
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            document.getElementById('timer').classList.remove('animate-pulse');
+        }
+        
+        function initPathfinder() {
+            const grid = document.getElementById('pathfinder-grid');
+            grid.innerHTML = '';
+            
+            const gridData = getCurrentGrid();
+            const startPos = getCurrentStart();
+            const endPos = getCurrentEnd();
+            const gridSize = currentDifficulty === 'easy' ? 5 : 6;
+            
+            // Set grid columns
+            grid.className = `grid gap-2 mb-4 ${currentDifficulty === 'easy' ? 'grid-cols-5' : 'grid-cols-6'}`;
+            
+            for (let row = 0; row < gridSize; row++) {
+                for (let col = 0; col < gridSize; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center text-2xl border-2 border-gray-300';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    
+                    const content = gridData[row][col];
+                    
+                    // Check for start position (dog)
+                    if (row === startPos.row && col === startPos.col) {
+                        cell.textContent = '🐕';
+                        cell.classList.add('start');
+                    }
+                    // Check for end position (hiker)
+                    else if (row === endPos.row && col === endPos.col) {
+                        cell.textContent = '🧑';
+                        cell.classList.add('end');
+                    }
+                    // Check for obstacles
+                    else if (content === 'tree' || content === 'water') {
+                        cell.textContent = content === 'tree' ? '🌲' : '🌊';
+                        cell.classList.add('obstacle');
+                    }
+                    
+                    cell.addEventListener('click', () => handleCellClick(row, col));
+                    grid.appendChild(cell);
+                }
+            }
+            
+            // Start timer in advanced mode
+            if (currentDifficulty === 'advanced') {
+                startTimer();
+            }
+            
+            // Set initial status
+            document.getElementById('pathfinder-status').textContent = '🐕 Tap the dog or an adjacent cell!';
+        }
+        
+        // Highlight adjacent cells for better UX
+        function highlightAdjacentCells(row, col) {
+            const gridSize = currentDifficulty === 'easy' ? 5 : 6;
+            const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // up, down, left, right
+            
+            directions.forEach(([dr, dc]) => {
+                const newRow = row + dr;
+                const newCol = col + dc;
+                if (newRow >= 0 && newRow < gridSize && newCol >= 0 && newCol < gridSize) {
+                    const adjCell = document.querySelector(`[data-row="${newRow}"][data-col="${newCol}"]`);
+                    if (adjCell && !adjCell.classList.contains('obstacle')) {
+                        adjCell.classList.add('adjacent-hint');
+                    }
+                }
+            });
+        }
+        
+        function clearAdjacentHighlights() {
+            document.querySelectorAll('.adjacent-hint').forEach(cell => {
+                cell.classList.remove('adjacent-hint');
+            });
+        }
+
+        function handleCellClick(row, col) {
+            // Stop if time is up
+            if (currentDifficulty === 'advanced' && timeRemaining <= 0) return;
+            
+            const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            
+            // Can't click obstacles
+            if (cell.classList.contains('obstacle')) {
+                playSound('error');
+                return;
+            }
+            
+            const endPos = getCurrentEnd();
+            const startPos = getCurrentStart();
+            const shortest = getCurrentShortest();
+            
+            // Check if clicking on the dog (start) to begin - highlight adjacent cells
+            if (row === startPos.row && col === startPos.col) {
+                if (pathfinderPath.length === 0) {
+                    cell.classList.add('selected');
+                    playSound('step');
+                    // Highlight adjacent cells
+                    highlightAdjacentCells(startPos.row, startPos.col);
+                    document.getElementById('pathfinder-status').textContent = '🐕 Great! Now tap a glowing cell!';
+                }
+                return;
+            }
+            
+            // If path is empty, first click must be adjacent to start
+            if (pathfinderPath.length === 0) {
+                const rowDiff = Math.abs(row - startPos.row);
+                const colDiff = Math.abs(col - startPos.col);
+                if ((rowDiff === 1 && colDiff === 0) || (rowDiff === 0 && colDiff === 1)) {
+                    // Valid first move - add to path
+                    pathfinderPath.push({ row, col });
+                    cell.classList.add('path', 'selected');
+                    clearAdjacentHighlights();
+                    playSound('step');
+                    document.getElementById('pathfinder-status').textContent = currentDifficulty === 'advanced' 
+                        ? `Path: ${pathfinderPath.length} steps (target: ${shortest})`
+                        : `Path: ${pathfinderPath.length} steps`;
+                } else {
+                    playSound('error');
+                    document.getElementById('pathfinder-status').textContent = 'Must be adjacent to 🐕!';
+                }
+                return;
+            }
+            
+            // Check if clicking end
+            if (row === endPos.row && col === endPos.col) {
+                // Must have at least 3 steps (easy) or shortest path (advanced)
+                const minSteps = currentDifficulty === 'easy' ? 3 : shortest;
+                if (pathfinderPath.length >= minSteps) {
+                    pathfinderPath.push({ row, col });
+                    cell.classList.add('selected');
+                    playSound('found');
+                    
+                    // Check if perfect (shortest path!)
+                    if (pathfinderPath.length === shortest) {
+                        document.getElementById('pathfinder-result').textContent = '🌟 PERFECT! Shortest Path! 🌟';
+                        document.getElementById('pathfinder-result').classList.remove('hidden', 'text-rescue-orange');
+                        document.getElementById('pathfinder-result').classList.add('text-yellow-500');
+                        stopTimer();
+                        showConfetti();
+                    } else if (pathfinderPath.length <= shortest + 2) {
+                        document.getElementById('pathfinder-result').textContent = '🎉 Hiker Found! Good Job!';
+                        document.getElementById('pathfinder-result').classList.remove('hidden', 'text-yellow-500', 'text-rescue-orange');
+                        stopTimer();
+                    } else {
+                        document.getElementById('pathfinder-result').textContent = '🎉 Hiker Found! Try shorter path!';
+                        document.getElementById('pathfinder-result').classList.remove('hidden', 'text-yellow-500');
+                        document.getElementById('pathfinder-result').classList.add('text-rescue-orange');
+                        stopTimer();
+                    }
+                    return;
+                } else {
+                    playSound('error');
+                    return;
+                }
+            }
+            
+            // Valid move check (for cells in between)
+            const lastPos = pathfinderPath[pathfinderPath.length - 1];
+            const rowDiff = Math.abs(row - lastPos.row);
+            const colDiff = Math.abs(col - lastPos.col);
+            
+            // Must be adjacent (not diagonal)
+            if ((rowDiff === 1 && colDiff === 0) || (rowDiff === 0 && colDiff === 1)) {
+                // Check if already in path
+                const alreadyInPath = pathfinderPath.some(p => p.row === row && p.col === col);
+                if (!alreadyInPath) {
+                    pathfinderPath.push({ row, col });
+                    cell.classList.add('path', 'selected');
+                    playSound('pop');
+                    
+                    const stepsText = currentDifficulty === 'advanced' 
+                        ? `Path: ${pathfinderPath.length} steps (target: ${shortest})`
+                        : `Path: ${pathfinderPath.length} steps`;
+                    document.getElementById('pathfinder-status').textContent = stepsText;
+                }
+            }
+        }
+
+        function resetPathfinder() {
+            pathfinderPath = [];
+            stopTimer();
+            clearAdjacentHighlights();
+            initPathfinder();
+            document.getElementById('pathfinder-status').textContent = '🐕 Tap the dog or an adjacent cell!';
+            document.getElementById('pathfinder-result').classList.add('hidden');
+            document.getElementById('pathfinder-result').classList.remove('text-yellow-500', 'text-rescue-orange');
+            document.getElementById('pathfinder-result').textContent = '🎉 Hiker Found! 🎉';
+        }
+
+        // ============ SORTER GAME ============
+        function initSorter() {
+            const cardsContainer = document.getElementById('signal-cards');
+            cardsContainer.innerHTML = '';
+            
+            // Shuffle cards
+            const shuffled = [...signalCards].sort(() => Math.random() - 0.5);
+            
+            shuffled.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = `signal-card ${card.type} border-4 rounded-xl p-3 flex flex-col items-center cursor-grab`;
+                cardEl.draggable = true;
+                cardEl.dataset.id = card.id;
+                cardEl.dataset.type = card.type;
+                cardEl.innerHTML = `
+                    <span class="text-2xl">${card.emoji}</span>
+                    <span class="text-sm font-bold">${card.text}</span>
+                `;
+                
+                cardEl.addEventListener('dragstart', handleDragStart);
+                cardEl.addEventListener('dragend', handleDragEnd);
+                
+                cardsContainer.appendChild(cardEl);
+            });
+            
+            humanPlaced = [];
+            animalPlaced = [];
+            document.getElementById('human-placed').innerHTML = '';
+            document.getElementById('animal-placed').innerHTML = '';
+            document.getElementById('sorter-result').classList.add('hidden');
+        }
+
+        function handleDragStart(e) {
+            draggedCard = {
+                id: e.target.dataset.id,
+                type: e.target.dataset.type,
+                element: e.target
+            };
+            e.target.style.opacity = '0.5';
+        }
+
+        function handleDragEnd(e) {
+            e.target.style.opacity = '1';
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, zone) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            
+            if (!draggedCard) return;
+            
+            const placedContainer = zone === 'human' ? 'human-placed' : 'animal-placed';
+            const container = document.getElementById(placedContainer);
+            
+            // Check if correct placement
+            if (draggedCard.type === zone) {
+                draggedCard.element.classList.add('placed');
+                draggedCard.element.draggable = false;
+                container.appendChild(draggedCard.element);
+                
+                if (zone === 'human') humanPlaced.push(draggedCard.id);
+                else animalPlaced.push(draggedCard.id);
+                
+                playSound('pop');
+                
+                // Check if all cards placed correctly
+                if (humanPlaced.length + animalPlaced.length === signalCards.length) {
+                    const allCorrect = signalCards.every(c => 
+                        (c.type === 'human' && humanPlaced.includes(c.id)) ||
+                        (c.type === 'animal' && animalPlaced.includes(c.id))
+                    );
+                    
+                    if (allCorrect) {
+                        document.getElementById('sorter-result').classList.remove('hidden');
+                        playSound('found');
+                    }
+                }
+            } else {
+                playSound('error');
+            }
+            
+            draggedCard = null;
+        }
+
+        function resetSorter() {
+            initSorter();
+        }
+
+        // Activity completion
+        function completeActivity(n) {
+            if (activitiesCompleted[n]) return;
+            activitiesCompleted[n] = true;
+            
+            const card = document.getElementById(`activity-${n}`);
+            card.classList.add('completed');
+            card.style.pointerEvents = 'none';
+            
+            playSound('pop');
+            
+            const done = Object.values(activitiesCompleted).filter(v => v).length;
+            document.getElementById('activity-status').textContent = `${done}/3 Activities Done`;
+            
+            if (done === 3) {
+                completeStep(5);
+            }
+        }
+
+        // ============ SOUND EFFECTS ============
+        function playSound(type) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                switch(type) {
+                    case 'bark':
+                        // Dog bark - two quick tones
+                        [0, 0.15].forEach(delay => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.frequency.setValueAtTime(400, audioCtx.currentTime + delay);
+                            osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + delay + 0.1);
+                            gain.gain.setValueAtTime(0.3, audioCtx.currentTime + delay);
+                            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + delay + 0.15);
+                            osc.start(audioCtx.currentTime + delay);
+                            osc.stop(audioCtx.currentTime + delay + 0.15);
+                        });
+                        break;
+                        
+                    case 'whistle':
+                        // Whistle - rising tone
+                        const whistleOsc = audioCtx.createOscillator();
+                        const whistleGain = audioCtx.createGain();
+                        whistleOsc.connect(whistleGain);
+                        whistleGain.connect(audioCtx.destination);
+                        whistleOsc.type = 'sine';
+                        whistleOsc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                        whistleOsc.frequency.linearRampToValueAtTime(1200, audioCtx.currentTime + 0.3);
+                        whistleOsc.frequency.linearRampToValueAtTime(1000, audioCtx.currentTime + 0.5);
+                        whistleGain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                        whistleGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                        whistleOsc.start(audioCtx.currentTime);
+                        whistleOsc.stop(audioCtx.currentTime + 0.5);
+                        break;
+                        
+                    case 'found':
+                        // Triumphant found sound
+                        [523, 659, 784, 1047].forEach((freq, i) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.frequency.value = freq;
+                            gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.1);
+                            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.1 + 0.3);
+                            osc.start(audioCtx.currentTime + i * 0.1);
+                            osc.stop(audioCtx.currentTime + i * 0.1 + 0.3);
+                        });
+                        break;
+                        
+                    case 'step':
+                        // Step complete - pleasant chime
+                        [659, 784].forEach((freq, i) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.frequency.value = freq;
+                            gain.gain.setValueAtTime(0.15, audioCtx.currentTime + i * 0.08);
+                            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.08 + 0.2);
+                            osc.start(audioCtx.currentTime + i * 0.08);
+                            osc.stop(audioCtx.currentTime + i * 0.08 + 0.2);
+                        });
+                        break;
+                        
+                    case 'celebrate':
+                        // Celebration fanfare
+                        [523, 587, 659, 784, 880, 1047].forEach((freq, i) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.frequency.value = freq;
+                            gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.06);
+                            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.06 + 0.25);
+                            osc.start(audioCtx.currentTime + i * 0.06);
+                            osc.stop(audioCtx.currentTime + i * 0.06 + 0.25);
+                        });
+                        break;
+                        
+                    case 'pop':
+                        const popOsc = audioCtx.createOscillator();
+                        const popGain = audioCtx.createGain();
+                        popOsc.connect(popGain);
+                        popGain.connect(audioCtx.destination);
+                        popOsc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                        popGain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                        popGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                        popOsc.start(audioCtx.currentTime);
+                        popOsc.stop(audioCtx.currentTime + 0.1);
+                        break;
+                        
+                    case 'error':
+                        const errOsc = audioCtx.createOscillator();
+                        const errGain = audioCtx.createGain();
+                        errOsc.connect(errGain);
+                        errGain.connect(audioCtx.destination);
+                        errOsc.type = 'sawtooth';
+                        errOsc.frequency.value = 200;
+                        errGain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                        errGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                        errOsc.start(audioCtx.currentTime);
+                        errOsc.stop(audioCtx.currentTime + 0.2);
+                        break;
+                }
+            } catch(e) {
+                console.log('Audio not supported');
+            }
+        }
+
+        // Confetti animation
+        function showConfetti() {
+            const colors = ['#E8572A', '#3A86FF', '#FFBE0B', '#2ECC71', '#9C27B0', '#E91E63'];
+            for (let i = 0; i < 80; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.width = (Math.random() * 12 + 6) + 'px';
+                confetti.style.height = (Math.random() * 12 + 6) + 'px';
+                confetti.style.animation = `confetti-fall ${Math.random() * 2 + 2}s linear forwards`;
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 4000);
+            }
+        }
+
+        // Finish adventure
+        function finishAdventure() {
+            showConfetti();
+            playSound('celebrate');
+            
+            const btn = event.target;
+            btn.textContent = '🎉 Amazing! You did it! 🎉';
+            btn.style.background = 'linear-gradient(to right, #2ECC71, #8BC34A)';
+        }
+
+        // Scroll-based tracking
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.id;
+                    if (id.startsWith('step')) {
+                        // Highlight current step in progress
+                    }
+                }
+            });
+        }, { threshold: 0.5 });
+
+        document.querySelectorAll('.step-section').forEach(section => {
+            observer.observe(section);
+        });
+    </script>
+</body>
+</html>
